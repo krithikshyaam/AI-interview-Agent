@@ -468,9 +468,20 @@ is wired to `/health`.
 
 **Railway / Fly.io** — same root `Dockerfile`, set `OPENAI_API_KEY`.
 
-**Split deployment (optional)** — if you'd rather host the UI separately on
-Vercel or Netlify, build `frontend` and set `VITE_API_BASE_URL` to the backend
-URL, then set `CORS_ORIGINS` on the backend to the frontend origin.
+**Vercel (frontend only)** — `frontend/vercel.json` is committed. Set the Vercel
+project's root directory to `frontend` and add `VITE_API_BASE_URL` pointing at
+the deployed backend, then set `CORS_ORIGINS` on the backend to the Vercel
+origin.
+
+> **Why the backend cannot go on Vercel as-is.** Sessions live in a
+> process-local dict (`interview/store.py`). Vercel's Python functions are
+> serverless and ephemeral: consecutive requests in one interview can land on
+> different instances, so turn 4 would 404 with "unknown sessionId" even though
+> turn 3 worked. It may *appear* fine in light testing, which makes it a
+> particularly bad demo risk. Either deploy the backend somewhere with a
+> long-lived process (Render/Railway/Fly, above), or swap `SessionStore` for a
+> Redis/Vercel-KV implementation first — the class is deliberately small enough
+> that this is a contained change.
 
 ---
 

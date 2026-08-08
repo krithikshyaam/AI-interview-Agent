@@ -23,7 +23,14 @@ export function ChatPanel({ messages, thinking }: Props) {
           {message.content}
         </div>
       ))}
-      {thinking && <div className="typing">Interviewer is thinking…</div>}
+      {thinking && (
+        <div className="typing">
+          <i />
+          <i />
+          <i />
+          <span>Interviewer is thinking</span>
+        </div>
+      )}
       <div ref={endRef} />
     </div>
   )

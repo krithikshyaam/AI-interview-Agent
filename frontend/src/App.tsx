@@ -90,9 +90,12 @@ export function App() {
     <div className="app">
       <header className="header">
         <div className="header-row">
-          <div>
-            <h1>AI Interview Agent</h1>
-            <p>Adaptive technical interviews grounded in the 31-day AI Cohort curriculum.</p>
+          <div className="brand">
+            <div className="mark" aria-hidden="true" />
+            <div>
+              <h1>AI Interview Agent</h1>
+              <p>Adaptive technical interviews grounded in the 31-day AI Cohort curriculum.</p>
+            </div>
           </div>
           {sessionId && (
             <div className="progress">
