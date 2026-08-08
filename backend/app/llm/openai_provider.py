@@ -37,6 +37,8 @@ class OpenAIProvider(LLMProvider):
 
         self._client = OpenAI(**kwargs)
         self._model = settings.llm_model
+        self._prompt_tokens = 0
+        self._completion_tokens = 0
         self.available = True
         log_event(
             "llm_client_created",
@@ -77,6 +79,24 @@ class OpenAIProvider(LLMProvider):
                     raise LLMError(str(inner)) from inner
             else:
                 raise LLMError(str(exc)) from exc
+
+        # Token accounting: the endpoint is unauthenticated by design, so this
+        # is the only way to see what the deployment is actually spending.
+        # Grep the logs for "llm_usage" to total it up.
+        usage = getattr(completion, "usage", None)
+        if usage is not None:
+            prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0
+            completion_tokens = getattr(usage, "completion_tokens", 0) or 0
+            self._prompt_tokens += prompt_tokens
+            self._completion_tokens += completion_tokens
+            log_event(
+                "llm_usage",
+                model=self._model,
+                promptTokens=prompt_tokens,
+                completionTokens=completion_tokens,
+                sessionPromptTokens=self._prompt_tokens,
+                sessionCompletionTokens=self._completion_tokens,
+            )
 
         choices = getattr(completion, "choices", None)
         if not choices:

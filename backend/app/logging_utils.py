@@ -13,7 +13,7 @@ from typing import Any
 
 _LOGGER_NAME = "interview_agent"
 
-_SENSITIVE = ("key", "token", "secret", "password", "authorization")
+_SENSITIVE = ("key", "token", "secret", "password", "authorization", "credential")
 
 
 def _configure() -> logging.Logger:
@@ -48,8 +48,20 @@ def log_event(event: str, **fields: Any) -> None:
     """
     payload: dict[str, Any] = {"event": event}
     for key, value in fields.items():
-        if any(marker in key.lower() for marker in _SENSITIVE):
+        if _is_credential(key, value):
             payload[key] = "<redacted>"
         else:
             payload[key] = _safe(value)
     _logger.info(json.dumps(payload, ensure_ascii=False))
+
+
+def _is_credential(name: str, value: Any) -> bool:
+    """Credential-looking NAME plus a string VALUE.
+
+    The value check matters: `promptTokens=1234` is a usage count, not a
+    secret, and redacting it would blind the cost logging. Every real
+    credential we handle is a string, so numbers are always safe to print.
+    """
+    if not isinstance(value, str):
+        return False
+    return any(marker in name.lower() for marker in _SENSITIVE)
