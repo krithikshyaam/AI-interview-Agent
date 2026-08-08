@@ -450,20 +450,27 @@ evidence-based feedback, and every guarantee still holds.
 The backend binds `0.0.0.0`, honours `$PORT`, reads all configuration from the
 environment and never assumes localhost.
 
-**Docker**
+**One URL for everything.** The root `Dockerfile` is a two-stage build: Node
+compiles the React app, then the Python image serves that build *and* the API
+from a single process. `/api/*` and `/health` hit the routes; everything else
+falls through to the SPA. No CORS configuration, no second deployment, no
+`VITE_API_BASE_URL` to keep in sync.
 
 ```bash
-docker build -f backend/Dockerfile -t interview-agent .
+docker build -t interview-agent .
 docker run -p 8000:8000 -e OPENAI_API_KEY=sk-... interview-agent
 ```
 
-**Render / Railway / Fly.io** — build from `backend/Dockerfile`, or use
-`pip install -r backend/requirements.txt` with start command
-`uvicorn app.main:app --host 0.0.0.0 --port $PORT` (working directory `backend`).
-Set `OPENAI_API_KEY` and `CORS_ORIGINS`.
+**Render (one click)** — `render.yaml` is committed. Create a Blueprint from
+the repo; Render builds the Dockerfile and prompts for `OPENAI_API_KEY`
+(marked `sync: false`, so the secret is never stored in the repo). Health check
+is wired to `/health`.
 
-**Vercel / Netlify (frontend)** — build `frontend`, set `VITE_API_BASE_URL` to
-the deployed backend URL.
+**Railway / Fly.io** — same root `Dockerfile`, set `OPENAI_API_KEY`.
+
+**Split deployment (optional)** — if you'd rather host the UI separately on
+Vercel or Netlify, build `frontend` and set `VITE_API_BASE_URL` to the backend
+URL, then set `CORS_ORIGINS` on the backend to the frontend origin.
 
 ---
 

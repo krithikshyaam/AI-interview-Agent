@@ -1,0 +1,27 @@
+# One-click deploy to Render (https://render.com).
+#
+# Render reads this file automatically when you create a Blueprint from the
+# repository. It builds the Dockerfile at the repo root, which compiles the
+# React frontend and serves it from the same process as the API - so the whole
+# project is reachable at a single URL.
+#
+# OPENAI_API_KEY is marked sync:false, so Render prompts for it in the
+# dashboard instead of it ever being stored in this file.
+
+services:
+  - type: web
+    name: ai-interview-agent
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: LLM_PROVIDER
+        value: openai
+      - key: LLM_MODEL
+        value: gpt-4o-mini
+      # Frontend and API share an origin, so CORS can stay closed.
+      - key: CORS_ORIGINS
+        value: "*"

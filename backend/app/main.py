@@ -33,6 +33,31 @@ app.add_middleware(
 app.include_router(interview_router)
 
 
+def _mount_frontend() -> None:
+    """Serve the built React app from the API process, if it has been built.
+
+    This lets the whole project deploy to ONE URL: `/api/*` and `/health` are
+    handled by the routes registered above (Starlette matches routes in
+    registration order, so the API always wins), and everything else falls
+    through to the SPA. Locally the Vite dev server is used instead and this
+    mount simply does not exist, so nothing changes for development.
+    """
+    from fastapi.staticfiles import StaticFiles
+
+    from .config import REPO_ROOT
+
+    dist = REPO_ROOT / "frontend" / "dist"
+    if not (dist / "index.html").exists():
+        log_event("frontend_not_mounted", reason="no build found", path=str(dist))
+        return
+
+    app.mount("/", StaticFiles(directory=str(dist), html=True), name="frontend")
+    log_event("frontend_mounted", path=str(dist))
+
+
+_mount_frontend()
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
     """Return a sanitised 400 rather than FastAPI's verbose 422 body."""
